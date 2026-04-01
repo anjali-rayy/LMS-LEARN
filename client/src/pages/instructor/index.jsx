@@ -1,11 +1,23 @@
+// Updated Instructor Dashboard - Replace your existing instructor dashboard with this
+
 import InstructorCourses from "@/components/instructor-view/courses";
 import InstructorDashboard from "@/components/instructor-view/dashboard";
+import InstructorQuizzes from "@/components/instructor-view/quizzes";
+import InstructorAssignments from "@/components/instructor-view/assignments";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { AuthContext } from "@/context/auth-context";
 import { InstructorContext } from "@/context/instructor-context";
+import { QuizAssignmentContext } from "@/context/quiz-assignment-context";
 import { fetchInstructorCourseListService } from "@/services";
-import { BarChart, Book, LogOut, User } from "lucide-react";
+import { 
+  BarChart, 
+  Book, 
+  LogOut, 
+  User, 
+  FileText, 
+  ClipboardList 
+} from "lucide-react";
 import { useContext, useEffect, useState } from "react";
 
 function InstructorDashboardpage() {
@@ -13,8 +25,13 @@ function InstructorDashboardpage() {
   const [loading, setLoading] = useState(true);
 
   const { resetCredentials, auth } = useContext(AuthContext);
-  const { instructorCoursesList, setInstructorCoursesList } =
-    useContext(InstructorContext);
+  const { instructorCoursesList, setInstructorCoursesList } = useContext(InstructorContext);
+  const { 
+    fetchInstructorQuizzes, 
+    fetchInstructorAssignments,
+    instructorQuizList,
+    instructorAssignmentList 
+  } = useContext(QuizAssignmentContext);
 
   // Get instructor name from auth context
   const instructorName = auth?.user?.userName || auth?.user?.userEmail || "Instructor";
@@ -33,13 +50,21 @@ function InstructorDashboardpage() {
     return name.split(' ').map(n => n.charAt(0)).join('').toUpperCase().slice(0, 2);
   };
 
-  // Fetch courses from API
-  async function fetchAllCourses() {
+  // Fetch all data from API
+  async function fetchAllData() {
     try {
-      const response = await fetchInstructorCourseListService();
-      if (response?.success) setInstructorCoursesList(response?.data || []);
+      // Fetch courses
+      const coursesResponse = await fetchInstructorCourseListService();
+      if (coursesResponse?.success) {
+        setInstructorCoursesList(coursesResponse?.data || []);
+      }
+
+      // Fetch quizzes and assignments
+      await fetchInstructorQuizzes();
+      await fetchInstructorAssignments();
+      
     } catch (err) {
-      console.error("Failed to fetch courses:", err);
+      console.error("Failed to fetch data:", err);
       setInstructorCoursesList([]);
     } finally {
       setLoading(false);
@@ -47,7 +72,7 @@ function InstructorDashboardpage() {
   }
 
   useEffect(() => {
-    fetchAllCourses();
+    fetchAllData();
   }, []);
 
   const menuItems = [
@@ -72,6 +97,18 @@ function InstructorDashboardpage() {
       ),
     },
     {
+      icon: FileText,
+      label: "Quizzes",
+      value: "quizzes",
+      component: <InstructorQuizzes />,
+    },
+    {
+      icon: ClipboardList,
+      label: "Assignments",
+      value: "assignments",
+      component: <InstructorAssignments />,
+    },
+    {
       icon: LogOut,
       label: "Logout",
       value: "logout",
@@ -84,13 +121,31 @@ function InstructorDashboardpage() {
     sessionStorage.clear();
   }
 
-  console.log(instructorCoursesList, "instructorCoursesList");
+  // Get dashboard stats
+  const getDashboardStats = () => {
+    const totalCourses = instructorCoursesList.length;
+    const totalQuizzes = instructorQuizList.length;
+    const totalAssignments = instructorAssignmentList.length;
+    const totalStudents = instructorCoursesList.reduce(
+      (acc, course) => acc + (course.students?.length || 0), 
+      0
+    );
+
+    return {
+      totalCourses,
+      totalQuizzes,
+      totalAssignments,
+      totalStudents
+    };
+  };
+
+  const stats = getDashboardStats();
 
   return (
     <div className="flex h-full min-h-screen bg-gray-100">
       <aside className="w-64 bg-white shadow-md hidden md:block">
         <div className="p-4">
-          <h2 className="text-2xl font-bold mb-4">Instructor View</h2>
+          <h2 className="text-2xl font-bold mb-4">Instructor Portal</h2>
           
           {/* Instructor Profile Section */}
           <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-100">
@@ -113,6 +168,31 @@ function InstructorDashboardpage() {
             </div>
           </div>
 
+          {/* Quick Stats */}
+          <div className="mb-6 p-3 bg-gray-50 rounded-lg">
+            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+              Quick Stats
+            </h3>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="text-center p-2 bg-white rounded">
+                <div className="font-bold text-blue-600">{stats.totalCourses}</div>
+                <div className="text-gray-500">Courses</div>
+              </div>
+              <div className="text-center p-2 bg-white rounded">
+                <div className="font-bold text-green-600">{stats.totalStudents}</div>
+                <div className="text-gray-500">Students</div>
+              </div>
+              <div className="text-center p-2 bg-white rounded">
+                <div className="font-bold text-purple-600">{stats.totalQuizzes}</div>
+                <div className="text-gray-500">Quizzes</div>
+              </div>
+              <div className="text-center p-2 bg-white rounded">
+                <div className="font-bold text-orange-600">{stats.totalAssignments}</div>
+                <div className="text-gray-500">Tasks</div>
+              </div>
+            </div>
+          </div>
+
           <nav>
             {menuItems.map((menuItem) => (
               <Button
@@ -127,6 +207,17 @@ function InstructorDashboardpage() {
               >
                 <menuItem.icon className="mr-2 h-4 w-4" />
                 {menuItem.label}
+                {/* Show count badges */}
+                {menuItem.value === "quizzes" && instructorQuizList.length > 0 && (
+                  <span className="ml-auto bg-purple-100 text-purple-800 text-xs px-2 py-1 rounded-full">
+                    {instructorQuizList.length}
+                  </span>
+                )}
+                {menuItem.value === "assignments" && instructorAssignmentList.length > 0 && (
+                  <span className="ml-auto bg-orange-100 text-orange-800 text-xs px-2 py-1 rounded-full">
+                    {instructorAssignmentList.length}
+                  </span>
+                )}
               </Button>
             ))}
           </nav>
@@ -143,7 +234,7 @@ function InstructorDashboardpage() {
                   Welcome back, {firstName}! 👋
                 </h1>
                 <p className="text-gray-600">
-                  Here's what's happening with your courses today.
+                  Manage your courses, quizzes, and assignments from your dashboard.
                 </p>
               </div>
               <div className="hidden md:block">
@@ -159,9 +250,9 @@ function InstructorDashboardpage() {
             </div>
           </div>
 
-          {/* Mobile Profile Header */}
+          {/* Mobile Navigation */}
           <div className="md:hidden mb-6 bg-white rounded-lg shadow-sm p-4 border border-gray-200">
-            <div className="flex items-center">
+            <div className="flex items-center mb-4">
               <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white font-bold mr-3">
                 {getInitials(instructorName)}
               </div>
@@ -178,12 +269,37 @@ function InstructorDashboardpage() {
                 <span className="text-xs text-green-600 font-medium">Online</span>
               </div>
             </div>
+
+            {/* Mobile Navigation Buttons */}
+            <div className="flex flex-wrap gap-2">
+              {menuItems.slice(0, -1).map((menuItem) => (
+                <Button
+                  key={menuItem.value}
+                  variant={activeTab === menuItem.value ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setActiveTab(menuItem.value)}
+                  className="text-xs"
+                >
+                  <menuItem.icon className="mr-1 h-3 w-3" />
+                  {menuItem.label}
+                </Button>
+              ))}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleLogout}
+                className="text-xs text-red-600 hover:text-red-800"
+              >
+                <LogOut className="mr-1 h-3 w-3" />
+                Logout
+              </Button>
+            </div>
           </div>
 
           {loading ? (
             <div className="bg-white rounded-lg shadow-sm p-8 text-center">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-              <p className="text-gray-600">Loading your courses...</p>
+              <p className="text-gray-600">Loading your dashboard...</p>
             </div>
           ) : (
             <Tabs value={activeTab} onValueChange={setActiveTab}>

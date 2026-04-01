@@ -2,7 +2,7 @@ import {
   courseCurriculumInitialFormData,
   courseLandingInitialFormData,
 } from "@/config";
-import { deleteCourseService } from "@/services";
+import { deleteCourseService, fetchInstructorCourseListService } from "@/services";
 import { createContext, useState } from "react";
 
 export const InstructorContext = createContext(null);
@@ -20,13 +20,25 @@ export default function InstructorProvider({ children }) {
   const [instructorCoursesList, setInstructorCoursesList] = useState([]);
   const [currentEditedCourseId, setCurrentEditedCourseId] = useState(null);
 
-  // ✅ ADD DELETE COURSE FUNCTION
+  // ✅ DELETE COURSE
   const deleteCourse = async (courseId) => {
     try {
       const response = await deleteCourseService(courseId);
       return response;
     } catch (error) {
       console.error("Error deleting course:", error);
+      throw error;
+    }
+  };
+
+  // ✅ FETCH COURSES
+  const fetchInstructorCourses = async () => {
+    try {
+      const response = await fetchInstructorCourseListService();
+      setInstructorCoursesList(response?.data || []);
+      return response?.data || [];
+    } catch (error) {
+      console.error("Error fetching instructor courses:", error);
       throw error;
     }
   };
@@ -46,7 +58,8 @@ export default function InstructorProvider({ children }) {
         setInstructorCoursesList,
         currentEditedCourseId,
         setCurrentEditedCourseId,
-        deleteCourse, // ✅ Add this to context value
+        deleteCourse,
+        fetchInstructorCourses,
       }}
     >
       {children}

@@ -196,3 +196,234 @@ export const filterOptions = {
   level: courseLevelOptions,
   primaryLanguage: languageOptions,
 };
+
+// Add these configurations to your existing config/index.js file
+
+// ============= QUIZ CONFIGURATIONS =============
+
+export const questionTypes = [
+  { id: "multiple-choice", label: "Multiple Choice" },
+  { id: "true-false", label: "True/False" },
+  { id: "short-answer", label: "Short Answer" },
+  { id: "essay", label: "Essay" },
+];
+
+export const difficultyLevels = [
+  { id: "easy", label: "Easy" },
+  { id: "medium", label: "Medium" },
+  { id: "hard", label: "Hard" },
+];
+
+export const quizFormControls = [
+  {
+    name: "title",
+    label: "Quiz Title",
+    componentType: "input",
+    type: "text",
+    placeholder: "Enter quiz title",
+  },
+  {
+    name: "description",
+    label: "Description",
+    componentType: "textarea",
+    type: "text",
+    placeholder: "Enter quiz description",
+  },
+  {
+    name: "courseId",
+    label: "Course",
+    componentType: "select",
+    type: "text",
+    placeholder: "Select a course",
+    options: [], // Will be populated dynamically
+  },
+  {
+    name: "timeLimit",
+    label: "Time Limit (minutes)",
+    componentType: "input",
+    type: "number",
+    placeholder: "Enter time limit in minutes",
+  },
+  {
+    name: "totalMarks",
+    label: "Total Marks",
+    componentType: "input",
+    type: "number",
+    placeholder: "Enter total marks",
+  },
+  {
+    name: "passingMarks",
+    label: "Passing Marks",
+    componentType: "input",
+    type: "number",
+    placeholder: "Enter passing marks",
+  },
+  {
+    name: "difficulty",
+    label: "Difficulty Level",
+    componentType: "select",
+    type: "text",
+    placeholder: "Select difficulty",
+    options: difficultyLevels,
+  },
+  {
+    name: "randomizeQuestions",
+    label: "Randomize Questions",
+    componentType: "switch",
+    type: "boolean",
+  },
+  {
+    name: "showResults",
+    label: "Show Results Immediately",
+    componentType: "switch",
+    type: "boolean",
+  },
+  {
+    name: "allowRetake",
+    label: "Allow Retake",
+    componentType: "switch",
+    type: "boolean",
+  },
+];
+
+export const initialQuizFormData = {
+  title: "",
+  description: "",
+  courseId: "",
+  timeLimit: 30,
+  totalMarks: 100,
+  passingMarks: 60,
+  difficulty: "",
+  randomizeQuestions: false,
+  showResults: true,
+  allowRetake: false,
+  questions: [],
+};
+
+export const initialQuestionFormData = {
+  questionText: "",
+  questionType: "multiple-choice",
+  options: ["", "", "", ""],
+  correctAnswer: "",
+  marks: 1,
+  explanation: "",
+};
+
+// ============= ASSIGNMENT CONFIGURATIONS =============
+
+export const assignmentTypes = [
+  { id: "written", label: "Written Assignment" },
+  { id: "project", label: "Project" },
+  { id: "presentation", label: "Presentation" },
+  { id: "code", label: "Code Assignment" },
+  { id: "research", label: "Research Paper" },
+];
+
+export const submissionTypes = [
+  { id: "file", label: "File Upload" },
+  { id: "text", label: "Text Submission" },
+  { id: "link", label: "Link/URL" },
+];
+
+export const assignmentFormControls = [
+  {
+    name: "title",
+    label: "Assignment Title",
+    componentType: "input",
+    type: "text",
+    placeholder: "Enter assignment title",
+  },
+  {
+    name: "description",
+    label: "Description",
+    componentType: "textarea",
+    type: "text",
+    placeholder: "Enter assignment description",
+  },
+  {
+    name: "courseId",
+    label: "Course",
+    componentType: "select",
+    type: "text",
+    placeholder: "Select a course",
+    options: [], // Will be populated dynamically
+  },
+  {
+    name: "assignmentType",
+    label: "Assignment Type",
+    componentType: "select",
+    type: "text",
+    placeholder: "Select assignment type",
+    options: assignmentTypes,
+  },
+  {
+    name: "submissionType",
+    label: "Submission Type",
+    componentType: "select",
+    type: "text",
+    placeholder: "Select submission type",
+    options: submissionTypes,
+  },
+  {
+    name: "maxMarks",
+    label: "Maximum Marks",
+    componentType: "input",
+    type: "number",
+    placeholder: "Enter maximum marks",
+  },
+  {
+    name: "dueDate",
+    label: "Due Date",
+    componentType: "input",
+    type: "datetime-local",
+    placeholder: "Select due date",
+  },
+  {
+    name: "instructions",
+    label: "Instructions",
+    componentType: "textarea",
+    type: "text",
+    placeholder: "Enter detailed instructions for students",
+  },
+  {
+    name: "attachments",
+    label: "Attachments",
+    componentType: "file",
+    type: "file",
+    placeholder: "Upload reference files (optional)",
+  },
+];
+
+export const initialAssignmentFormData = {
+  title: "",
+  description: "",
+  courseId: "",
+  assignmentType: "",
+  submissionType: "",
+  maxMarks: 100,
+  dueDate: "",
+  instructions: "",
+  attachments: [],
+};
+
+// ============= GRADING CONFIGURATIONS =============
+
+export const gradeScale = [
+  { min: 90, max: 100, grade: "A+", gpa: 4.0 },
+  { min: 85, max: 89, grade: "A", gpa: 3.7 },
+  { min: 80, max: 84, grade: "B+", gpa: 3.3 },
+  { min: 75, max: 79, grade: "B", gpa: 3.0 },
+  { min: 70, max: 74, grade: "C+", gpa: 2.7 },
+  { min: 65, max: 69, grade: "C", gpa: 2.3 },
+  { min: 60, max: 64, grade: "D+", gpa: 2.0 },
+  { min: 50, max: 59, grade: "D", gpa: 1.0 },
+  { min: 0, max: 49, grade: "F", gpa: 0.0 },
+];
+
+export const feedbackTemplates = [
+  "Excellent work! Keep it up.",
+  "Good effort, but there's room for improvement.",
+  "Please review the materials and try again.",
+  "Well done! Your understanding is clear.",
+  "Needs more work. Please see me during office hours.",
+];
