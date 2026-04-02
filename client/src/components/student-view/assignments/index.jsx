@@ -1,338 +1,394 @@
-import React, { useState, useEffect, useContext } from 'react';
-import { 
-  Clock, 
-  ClipboardList, 
-  Calendar, 
-  User, 
-  FileText,
-  CheckCircle2,
-  AlertCircle,
-  Upload,
-  Download,
-  BookOpen,
-  Target
+import { useState, useEffect, useContext } from 'react';
+import {
+  Clock, ClipboardList, Calendar, User, FileText,
+  CheckCircle2, AlertCircle, Upload, Download,
+  BookOpen, Target, ChevronRight
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { AuthContext } from '@/context/auth-context';
 import { QuizAssignmentContext } from '@/context/quiz-assignment-context';
 import { useNavigate } from 'react-router-dom';
 
-function StudentAssignmentsPage() {
+// ── THEME ─────────────────────────────────────────────────────────────────────
+const T = {
+  primary:     "#1E293B",
+  accent:      "#EF4444",
+  accentHover: "#DC2626",
+  muted:       "#64748B",
+  subtle:      "#94A3B8",
+  bg:          "#F8FAFC",
+  card:        "#FFFFFF",
+  border:      "#E2E8F0",
+  borderHover: "#CBD5E1",
+};
+
+const STATUS = {
+  available: { color: "#3B82F6", bg: "rgba(59,130,246,0.08)",  border: "rgba(59,130,246,0.2)",  label: "Available"  },
+  submitted: { color: "#8B5CF6", bg: "rgba(139,92,246,0.08)",  border: "rgba(139,92,246,0.2)",  label: "Submitted"  },
+  graded:    { color: "#10B981", bg: "rgba(16,185,129,0.08)",   border: "rgba(16,185,129,0.2)",  label: "Graded"     },
+  overdue:   { color: "#EF4444", bg: "rgba(239,68,68,0.08)",    border: "rgba(239,68,68,0.2)",   label: "Overdue"    },
+};
+
+const CSS = `
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+  .sa-root * { box-sizing: border-box; }
+  .sa-root { font-family: 'DM Sans','Segoe UI',sans-serif; }
+
+  /* Filter tab */
+  .sa-tab {
+    display: flex; align-items: center; gap: 7px;
+    padding: 8px 16px; border-radius: 9px;
+    border: 1.5px solid ${T.border}; background: transparent;
+    font-size: 13px; font-weight: 600; color: ${T.muted};
+    cursor: pointer; font-family: 'DM Sans',sans-serif;
+    transition: all .18s;
+  }
+  .sa-tab:hover { border-color: ${T.primary}; color: ${T.primary}; }
+  .sa-tab.active { background: ${T.primary}; color: #fff; border-color: ${T.primary}; }
+  .sa-tab.overdue-tab.active { background: ${T.accent}; border-color: ${T.accent}; }
+
+  /* Assignment card */
+  .sa-card {
+    background: ${T.card}; border: 1px solid ${T.border};
+    border-radius: 14px; overflow: hidden;
+    transition: all .2s ease; display: flex; flex-direction: column;
+  }
+  .sa-card:hover { border-color: ${T.borderHover}; box-shadow: 0 8px 28px rgba(30,41,59,0.09); transform: translateY(-2px); }
+
+  /* Buttons */
+  .sa-btn-primary {
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    width: 100%; padding: 10px; border-radius: 9px;
+    background: ${T.accent}; color: #fff; border: none;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    font-family: 'DM Sans',sans-serif; transition: all .18s;
+  }
+  .sa-btn-primary:hover { background: ${T.accentHover}; transform: translateY(-1px); box-shadow: 0 6px 18px rgba(239,68,68,0.25); }
+  .sa-btn-primary.overdue { background: ${T.accent}; }
+
+  .sa-btn-outline {
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    width: 100%; padding: 10px; border-radius: 9px;
+    background: transparent; color: ${T.primary};
+    border: 1.5px solid ${T.border};
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: 'DM Sans',sans-serif; transition: all .18s;
+  }
+  .sa-btn-outline:hover { border-color: ${T.primary}; background: rgba(30,41,59,0.04); }
+
+  .sa-btn-ghost {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; padding: 8px; border-radius: 8px;
+    background: transparent; color: ${T.muted};
+    border: 1px solid ${T.border};
+    font-size: 12px; font-weight: 500; cursor: pointer;
+    font-family: 'DM Sans',sans-serif; transition: all .15s;
+  }
+  .sa-btn-ghost:hover { background: rgba(30,41,59,0.04); color: ${T.primary}; }
+
+  /* Stat card */
+  .sa-stat {
+    background: ${T.card}; border: 1px solid ${T.border};
+    border-radius: 12px; padding: 14px; text-align: center;
+    transition: all .2s;
+  }
+  .sa-stat:hover { border-color: ${T.borderHover}; box-shadow: 0 4px 16px rgba(30,41,59,0.07); }
+
+  /* Shimmer skeleton */
+  @keyframes shimmer { 0%{background-position:-400px 0} 100%{background-position:400px 0} }
+  .sa-skeleton {
+    background: linear-gradient(90deg,#F1F5F9 25%,#E2E8F0 50%,#F1F5F9 75%);
+    background-size: 400px 100%; animation: shimmer 1.4s ease infinite;
+    border-radius: 8px;
+  }
+
+  /* Spinner */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .sa-spinner {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 3px solid ${T.border}; border-top-color: ${T.primary};
+    animation: spin .7s linear infinite; margin: 0 auto 14px;
+  }
+
+  /* Fade up */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  .sa-card { animation: fadeUp .22s ease both; }
+
+  /* Progress bar */
+  @keyframes barFill { from { width: 0 } }
+`;
+
+function StatusBadge({ status }) {
+  const s = STATUS[status] || { color: T.muted, bg: "#F1F5F9", border: T.border, label: "Unknown" };
+  const Icon = status === 'graded' ? CheckCircle2 : status === 'submitted' ? Upload : status === 'overdue' ? AlertCircle : FileText;
+  return (
+    <span style={{
+      display: "inline-flex", alignItems: "center", gap: 5,
+      padding: "3px 10px", borderRadius: 99,
+      background: s.bg, border: `1px solid ${s.border}`,
+      fontSize: 11, fontWeight: 700, color: s.color, flexShrink: 0,
+    }}>
+      <Icon size={11} />
+      {s.label}
+    </span>
+  );
+}
+
+function InfoRow({ icon: Icon, text, color }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: color || T.muted }}>
+      <Icon size={13} color={color || T.subtle} />
+      <span>{text}</span>
+    </div>
+  );
+}
+
+const isOverdue = (dueDate) => dueDate && new Date(dueDate) < new Date();
+
+export default function StudentAssignmentsPage() {
   const { auth } = useContext(AuthContext);
   const { studentAssignments, fetchStudentAssignments, loading } = useContext(QuizAssignmentContext);
-  const [filter, setFilter] = useState('all'); // all, available, submitted, graded, overdue
+  const [filter, setFilter] = useState('all');
   const navigate = useNavigate();
 
   const studentName = auth?.user?.userName || auth?.user?.userEmail || "Student";
-  const firstName = studentName.includes('@') 
-    ? studentName.split('@')[0] 
-    : studentName.split(' ')[0];
+  const firstName = studentName.includes('@') ? studentName.split('@')[0] : studentName.split(' ')[0];
 
-  useEffect(() => {
-    fetchStudentAssignments();
-  }, []);
+  useEffect(() => { fetchStudentAssignments(); }, []);
 
-  // Filter assignments based on selected filter
-  const filteredAssignments = studentAssignments?.filter(assignment => {
-    if (filter === 'all') return true;
-    if (filter === 'available') return assignment.status === 'available';
-    if (filter === 'submitted') return assignment.status === 'submitted';
-    if (filter === 'graded') return assignment.status === 'graded';
-    if (filter === 'overdue') return assignment.status === 'overdue';
-    return true;
-  }) || [];
+  const total     = studentAssignments?.length || 0;
+  const submitted = studentAssignments?.filter(a => a.status === 'submitted').length || 0;
+  const graded    = studentAssignments?.filter(a => a.status === 'graded').length    || 0;
+  const available = studentAssignments?.filter(a => a.status === 'available').length || 0;
+  const overdue   = studentAssignments?.filter(a => a.status === 'overdue').length   || 0;
+  const done      = submitted + graded;
+  const progressPct = total > 0 ? Math.round((done / total) * 100) : 0;
 
-  // Get assignment statistics
-  const getAssignmentStats = () => {
-    const total = studentAssignments?.length || 0;
-    const submitted = studentAssignments?.filter(a => a.status === 'submitted').length || 0;
-    const graded = studentAssignments?.filter(a => a.status === 'graded').length || 0;
-    const available = studentAssignments?.filter(a => a.status === 'available').length || 0;
-    const overdue = studentAssignments?.filter(a => a.status === 'overdue').length || 0;
-    
-    return { total, submitted, graded, available, overdue };
-  };
+  const filtered = (studentAssignments || []).filter(a =>
+    filter === 'all' || a.status === filter
+  );
 
-  const stats = getAssignmentStats();
+  const TABS = [
+    { key: 'all',       label: 'All',       count: total     },
+    { key: 'available', label: 'Available', count: available },
+    { key: 'submitted', label: 'Submitted', count: submitted },
+    { key: 'graded',    label: 'Graded',    count: graded    },
+    { key: 'overdue',   label: 'Overdue',   count: overdue   },
+  ];
 
-  const handleStartAssignment = (assignmentId) => {
-    navigate(`/assignment/${assignmentId}`);
-  };
-
-  const handleViewSubmission = (assignmentId) => {
-    navigate(`/assignment/${assignmentId}/submission`);
-  };
-
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'graded':
-        return <Badge className="bg-green-100 text-green-800 hover:bg-green-100"><CheckCircle2 className="w-3 h-3 mr-1" /> Graded</Badge>;
-      case 'submitted':
-        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100"><Upload className="w-3 h-3 mr-1" /> Submitted</Badge>;
-      case 'available':
-        return <Badge className="bg-indigo-100 text-indigo-800 hover:bg-indigo-100"><FileText className="w-3 h-3 mr-1" /> Available</Badge>;
-      case 'overdue':
-        return <Badge className="bg-red-100 text-red-800 hover:bg-red-100"><AlertCircle className="w-3 h-3 mr-1" /> Overdue</Badge>;
-      default:
-        return <Badge variant="outline">Unknown</Badge>;
-    }
-  };
-
-  const isOverdue = (dueDate) => {
-    return new Date(dueDate) < new Date();
-  };
+  const STATS = [
+    { label: "Total",     value: total,     color: T.primary,  icon: Target       },
+    { label: "Available", value: available, color: "#3B82F6",  icon: FileText     },
+    { label: "Submitted", value: submitted, color: "#8B5CF6",  icon: Upload       },
+    { label: "Graded",    value: graded,    color: "#10B981",  icon: CheckCircle2 },
+    { label: "Overdue",   value: overdue,   color: T.accent,   icon: AlertCircle  },
+  ];
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 p-4 lg:p-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading your assignments...</p>
-          </div>
+      <div className="sa-root" style={{ minHeight: "100vh", background: T.bg, padding: "32px 24px" }}>
+        <style>{CSS}</style>
+        <div style={{ maxWidth: 1100, margin: "0 auto", textAlign: "center", padding: "64px 0" }}>
+          <div className="sa-spinner" />
+          <p style={{ fontSize: 14, color: T.muted, fontWeight: 500 }}>Loading your assignments…</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 lg:p-8">
-      <div className="max-w-7xl mx-auto">
-        {/* Header Section */}
-        <div className="mb-8">
-          <div className="bg-white rounded-lg shadow-sm p-6 border border-gray-200">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-                  <ClipboardList className="w-8 h-8 text-blue-600" />
-                  My Assignments
-                </h1>
-                <p className="text-gray-600 mt-2">
-                  Complete your assignments, {firstName}! Submit your work and track your progress.
-                </p>
-              </div>
-              <div className="hidden md:block">
-                <div className="text-right">
-                  <p className="text-sm text-gray-500">Completion Rate</p>
-                  <div className="flex items-center justify-end">
-                    <Target className="w-4 h-4 text-green-500 mr-1" />
-                    <span className="font-bold text-lg">{stats.graded + stats.submitted}/{stats.total}</span>
-                  </div>
+    <div className="sa-root" style={{ minHeight: "100vh", background: T.bg }}>
+      <style>{CSS}</style>
+
+      {/* ── PAGE HEADER ── */}
+      <div style={{ background: T.card, borderBottom: `1px solid ${T.border}` }}>
+        <div style={{ maxWidth: 1100, margin: "0 auto", padding: "28px 24px 24px" }}>
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: T.accent, textTransform: "uppercase", letterSpacing: "1px", marginBottom: 6 }}>Assignments</div>
+              <h1 style={{ fontSize: 26, fontWeight: 800, color: T.primary, margin: "0 0 6px", letterSpacing: "-0.5px" }}>
+                My Assignments
+              </h1>
+              <p style={{ fontSize: 14, color: T.muted, margin: 0 }}>
+                Complete your assignments, {firstName}! Submit your work and track your progress.
+              </p>
+            </div>
+
+            {/* Progress pill */}
+            <div style={{ background: T.bg, border: `1px solid ${T.border}`, borderRadius: 12, padding: "12px 18px", textAlign: "right", flexShrink: 0 }}>
+              <div style={{ fontSize: 11, color: T.subtle, fontWeight: 600, marginBottom: 6 }}>Completion Rate</div>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <div style={{ width: 100, height: 6, borderRadius: 99, background: T.border, overflow: "hidden" }}>
+                  <div style={{ height: "100%", width: `${progressPct}%`, background: progressPct === 100 ? "#10B981" : T.accent, borderRadius: 99, animation: "barFill .6s ease" }} />
                 </div>
-              </div>
-            </div>
-
-            {/* Quick Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-              <div className="bg-blue-50 rounded-lg p-4 text-center border border-blue-100">
-                <Target className="w-6 h-6 text-blue-600 mx-auto mb-2" />
-                <div className="font-bold text-2xl text-blue-600">{stats.total}</div>
-                <div className="text-sm text-blue-800">Total</div>
-              </div>
-              <div className="bg-indigo-50 rounded-lg p-4 text-center border border-indigo-100">
-                <FileText className="w-6 h-6 text-indigo-600 mx-auto mb-2" />
-                <div className="font-bold text-2xl text-indigo-600">{stats.available}</div>
-                <div className="text-sm text-indigo-800">Available</div>
-              </div>
-              <div className="bg-blue-50 rounded-lg p-4 text-center border border-blue-100">
-                <Upload className="w-6 h-6 text-blue-600 mx-auto mb-2" />
-                <div className="font-bold text-2xl text-blue-600">{stats.submitted}</div>
-                <div className="text-sm text-blue-800">Submitted</div>
-              </div>
-              <div className="bg-green-50 rounded-lg p-4 text-center border border-green-100">
-                <CheckCircle2 className="w-6 h-6 text-green-600 mx-auto mb-2" />
-                <div className="font-bold text-2xl text-green-600">{stats.graded}</div>
-                <div className="text-sm text-green-800">Graded</div>
-              </div>
-              <div className="bg-red-50 rounded-lg p-4 text-center border border-red-100">
-                <AlertCircle className="w-6 h-6 text-red-600 mx-auto mb-2" />
-                <div className="font-bold text-2xl text-red-600">{stats.overdue}</div>
-                <div className="text-sm text-red-800">Overdue</div>
+                <span style={{ fontSize: 16, fontWeight: 800, color: T.primary }}>{done}/{total}</span>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Filter Tabs */}
-        <div className="mb-6">
-          <div className="bg-white rounded-lg shadow-sm p-4 border border-gray-200">
-            <div className="flex flex-wrap gap-2">
-              {[
-                { key: 'all', label: 'All Assignments', count: stats.total },
-                { key: 'available', label: 'Available', count: stats.available },
-                { key: 'submitted', label: 'Submitted', count: stats.submitted },
-                { key: 'graded', label: 'Graded', count: stats.graded },
-                { key: 'overdue', label: 'Overdue', count: stats.overdue }
-              ].map(tab => (
-                <Button
-                  key={tab.key}
-                  variant={filter === tab.key ? "default" : "outline"}
-                  onClick={() => setFilter(tab.key)}
-                  className="text-sm"
-                >
-                  {tab.label}
-                  {tab.count > 0 && (
-                    <span className={`ml-2 px-2 py-1 text-xs rounded-full ${
-                      filter === tab.key 
-                        ? 'bg-white text-blue-600' 
-                        : 'bg-gray-100 text-gray-600'
-                    }`}>
-                      {tab.count}
-                    </span>
-                  )}
-                </Button>
-              ))}
-            </div>
+          {/* Stats row */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 10, marginTop: 20 }}>
+            {STATS.map(s => (
+              <div key={s.label} className="sa-stat">
+                <s.icon size={17} color={s.color} style={{ marginBottom: 6 }} />
+                <div style={{ fontSize: 22, fontWeight: 800, color: s.color, lineHeight: 1 }}>{s.value}</div>
+                <div style={{ fontSize: 11, color: T.muted, marginTop: 4, fontWeight: 500 }}>{s.label}</div>
+              </div>
+            ))}
           </div>
         </div>
+      </div>
 
-        {/* Assignments Grid */}
-        {filteredAssignments.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredAssignments.map((assignment) => (
-              <Card key={assignment._id} className="hover:shadow-lg transition-shadow duration-300 border border-gray-200">
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <CardTitle className="text-lg font-semibold text-gray-900 line-clamp-2">
-                      {assignment.title}
-                    </CardTitle>
-                    {getStatusBadge(assignment.status)}
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <p className="text-gray-600 text-sm line-clamp-3">
-                      {assignment.description || "No description available."}
-                    </p>
+      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "24px" }}>
 
-                    {/* Assignment Info */}
-                    <div className="space-y-2 text-sm">
-                      <div className="flex items-center text-gray-500">
-                        <User className="w-4 h-4 mr-2" />
-                        <span>By: {assignment.instructorName || 'Instructor'}</span>
-                      </div>
-                      {assignment.dueDate && (
-                        <div className={`flex items-center ${
-                          isOverdue(assignment.dueDate) && assignment.status === 'available' 
-                            ? 'text-red-500' 
-                            : 'text-gray-500'
-                        }`}>
-                          <Calendar className="w-4 h-4 mr-2" />
-                          <span>Due: {new Date(assignment.dueDate).toLocaleDateString()}</span>
-                          {isOverdue(assignment.dueDate) && assignment.status === 'available' && (
-                            <span className="ml-2 text-xs text-red-600 font-medium">(Overdue)</span>
-                          )}
-                        </div>
-                      )}
+        {/* ── FILTER TABS ── */}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 24 }}>
+          {TABS.map(tab => (
+            <button
+              key={tab.key}
+              className={`sa-tab${filter === tab.key ? " active" : ""}${tab.key === "overdue" ? " overdue-tab" : ""}`}
+              onClick={() => setFilter(tab.key)}
+            >
+              {tab.label}
+              {tab.count > 0 && (
+                <span style={{
+                  fontSize: 11, fontWeight: 800, padding: "1px 7px", borderRadius: 99,
+                  background: filter === tab.key ? "rgba(255,255,255,0.2)" : "rgba(30,41,59,0.07)",
+                  color: filter === tab.key ? "#fff" : T.muted,
+                }}>
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* ── ASSIGNMENT GRID ── */}
+        {filtered.length > 0 ? (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 16 }}>
+            {filtered.map((assignment, i) => {
+              const overdueFlag = isOverdue(assignment.dueDate) && assignment.status === 'available';
+              return (
+                <div key={assignment._id} className="sa-card" style={{ animationDelay: `${i * 40}ms` }}>
+
+                  {/* Status accent bar */}
+                  <div style={{ height: 3, background: STATUS[assignment.status]?.color || T.border }} />
+
+                  <div style={{ padding: "18px 18px 16px", flex: 1, display: "flex", flexDirection: "column" }}>
+
+                    {/* Title + badge */}
+                    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
+                      <h2 style={{ fontSize: 14, fontWeight: 700, color: T.primary, margin: 0, lineHeight: 1.4, flex: 1, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
+                        {assignment.title}
+                      </h2>
+                      <StatusBadge status={assignment.status} />
+                    </div>
+
+                    {/* Description */}
+                    {assignment.description && (
+                      <p style={{ fontSize: 12, color: T.muted, margin: "0 0 14px", lineHeight: 1.6, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
+                        {assignment.description}
+                      </p>
+                    )}
+
+                    {/* Info rows */}
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 14 }}>
+                      <InfoRow icon={User} text={assignment.instructorName || "Instructor"} />
                       {assignment.maxPoints && (
-                        <div className="flex items-center text-gray-500">
-                          <Target className="w-4 h-4 mr-2" />
-                          <span>Max Points: {assignment.maxPoints}</span>
-                        </div>
+                        <InfoRow icon={Target} text={`${assignment.maxPoints} points`} />
+                      )}
+                      {assignment.dueDate && (
+                        <InfoRow
+                          icon={Calendar}
+                          text={`Due ${new Date(assignment.dueDate).toLocaleDateString()}${overdueFlag ? " · Overdue" : ""}`}
+                          color={overdueFlag ? T.accent : undefined}
+                        />
                       )}
                     </div>
 
-                    {/* Score Display for Graded Assignments */}
+                    {/* Score block for graded */}
                     {assignment.status === 'graded' && assignment.score !== undefined && (
-                      <div className="bg-gray-50 rounded-lg p-3 border">
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm font-medium">Your Score:</span>
-                          <div className="flex items-center">
-                            <div className={`font-bold text-lg ${
-                              assignment.score >= 80 ? 'text-green-600' :
-                              assignment.score >= 60 ? 'text-yellow-600' : 'text-red-600'
-                            }`}>
-                              {assignment.score}/{assignment.maxPoints || 100}
-                            </div>
-                          </div>
+                      <div style={{ background: T.bg, border: `1px solid ${T.border}`, borderRadius: 10, padding: "10px 12px", marginBottom: 12 }}>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                          <span style={{ fontSize: 12, fontWeight: 600, color: T.muted }}>Score</span>
+                          <span style={{
+                            fontSize: 16, fontWeight: 800,
+                            color: assignment.score >= 80 ? "#10B981" : assignment.score >= 60 ? "#F59E0B" : T.accent
+                          }}>
+                            {assignment.score}/{assignment.maxPoints || 100}
+                          </span>
+                        </div>
+                        <div style={{ height: 5, background: T.border, borderRadius: 99, overflow: "hidden" }}>
+                          <div style={{
+                            height: "100%", borderRadius: 99,
+                            width: `${Math.round((assignment.score / (assignment.maxPoints || 100)) * 100)}%`,
+                            background: assignment.score >= 80 ? "#10B981" : assignment.score >= 60 ? "#F59E0B" : T.accent,
+                          }} />
                         </div>
                         {assignment.feedback && (
-                          <div className="mt-2 pt-2 border-t border-gray-200">
-                            <p className="text-xs text-gray-600">
-                              <strong>Feedback:</strong> {assignment.feedback}
-                            </p>
-                          </div>
+                          <p style={{ fontSize: 11, color: T.muted, margin: "8px 0 0", lineHeight: 1.5, borderTop: `1px solid ${T.border}`, paddingTop: 8 }}>
+                            <span style={{ fontWeight: 700, color: T.primary }}>Feedback: </span>{assignment.feedback}
+                          </p>
                         )}
                       </div>
                     )}
 
-                    {/* Submission Status for Submitted Assignments */}
+                    {/* Submitted info */}
                     {assignment.status === 'submitted' && (
-                      <div className="bg-blue-50 rounded-lg p-3 border border-blue-200">
-                        <div className="flex items-center text-blue-800">
-                          <Upload className="w-4 h-4 mr-2" />
-                          <span className="text-sm font-medium">
-                            Submitted on {new Date(assignment.submittedAt || Date.now()).toLocaleDateString()}
-                          </span>
-                        </div>
+                      <div style={{ background: "rgba(139,92,246,0.06)", border: "1px solid rgba(139,92,246,0.18)", borderRadius: 10, padding: "9px 12px", marginBottom: 12, display: "flex", alignItems: "center", gap: 7 }}>
+                        <Upload size={13} color="#8B5CF6" />
+                        <span style={{ fontSize: 12, fontWeight: 600, color: "#8B5CF6" }}>
+                          Submitted {new Date(assignment.submittedAt || Date.now()).toLocaleDateString()}
+                        </span>
                       </div>
                     )}
 
-                    {/* Action Buttons */}
-                    <div className="pt-2 space-y-2">
+                    {/* Action buttons — pushed to bottom */}
+                    <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 7 }}>
                       {assignment.status === 'available' && (
-                        <Button 
-                          onClick={() => handleStartAssignment(assignment._id)}
-                          className={`w-full ${
-                            isOverdue(assignment.dueDate) 
-                              ? 'bg-red-600 hover:bg-red-700' 
-                              : 'bg-blue-600 hover:bg-blue-700'
-                          }`}
+                        <button
+                          className={`sa-btn-primary${overdueFlag ? " overdue" : ""}`}
+                          onClick={() => navigate(`/assignment/${assignment._id}`)}
                         >
-                          <FileText className="w-4 h-4 mr-2" />
-                          {isOverdue(assignment.dueDate) ? 'Submit (Overdue)' : 'Start Assignment'}
-                        </Button>
+                          <FileText size={14} />
+                          {overdueFlag ? "Submit (Overdue)" : "Start Assignment"}
+                          <ChevronRight size={13} />
+                        </button>
                       )}
                       {(assignment.status === 'submitted' || assignment.status === 'graded') && (
-                        <Button 
-                          onClick={() => handleViewSubmission(assignment._id)}
-                          variant="outline"
-                          className="w-full"
-                        >
-                          <CheckCircle2 className="w-4 h-4 mr-2" />
-                          View Submission
-                        </Button>
+                        <button className="sa-btn-outline" onClick={() => navigate(`/assignment/${assignment._id}/submission`)}>
+                          <CheckCircle2 size={14} /> View Submission
+                        </button>
                       )}
-                      {assignment.attachments && assignment.attachments.length > 0 && (
-                        <Button 
-                          variant="ghost" 
-                          size="sm"
-                          className="w-full text-xs"
-                          onClick={() => {/* Handle download attachments */}}
-                        >
-                          <Download className="w-3 h-3 mr-1" />
+                      {assignment.attachments?.length > 0 && (
+                        <button className="sa-btn-ghost" onClick={() => {}}>
+                          <Download size={13} />
                           Download Materials ({assignment.attachments.length})
-                        </Button>
+                        </button>
                       )}
                     </div>
                   </div>
-                </CardContent>
-              </Card>
-            ))}
+                </div>
+              );
+            })}
           </div>
         ) : (
-          <div className="text-center py-12 bg-white rounded-lg shadow-sm border border-gray-200">
-            <div className="text-gray-400 mb-4">
-              <BookOpen className="w-16 h-16 mx-auto mb-2" />
+          /* ── EMPTY STATE ── */
+          <div style={{ textAlign: "center", padding: "64px 24px", background: T.card, border: `1px solid ${T.border}`, borderRadius: 16 }}>
+            <div style={{ width: 56, height: 56, borderRadius: 16, background: "rgba(30,41,59,0.06)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
+              <BookOpen size={24} color={T.muted} />
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">
-              {filter === 'all' ? 'No Assignments Found' : `No ${filter.charAt(0).toUpperCase() + filter.slice(1)} Assignments`}
+            <h3 style={{ fontSize: 18, fontWeight: 800, color: T.primary, margin: "0 0 8px" }}>
+              {filter === 'all' ? 'No assignments yet' : `No ${filter} assignments`}
             </h3>
-            <p className="text-gray-600 mb-4">
-              {filter === 'all' 
-                ? "There are no assignments available at the moment. Check back later!"
-                : `You don't have any ${filter} assignments right now.`
-              }
+            <p style={{ fontSize: 14, color: T.muted, margin: "0 0 20px" }}>
+              {filter === 'all'
+                ? "Your instructor hasn't added any assignments yet. Check back soon!"
+                : `You don't have any ${filter} assignments right now.`}
             </p>
             {filter !== 'all' && (
-              <Button 
-                variant="outline" 
-                onClick={() => setFilter('all')}
-              >
-                View All Assignments
-              </Button>
+              <button className="sa-btn-outline" style={{ width: "auto", padding: "9px 20px" }} onClick={() => setFilter('all')}>
+                View all assignments
+              </button>
             )}
           </div>
         )}
@@ -340,5 +396,3 @@ function StudentAssignmentsPage() {
     </div>
   );
 }
-
-export default StudentAssignmentsPage;
