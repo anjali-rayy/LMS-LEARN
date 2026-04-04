@@ -1,14 +1,33 @@
+// Update your src/components/instructor-view/quizzes/index.jsx file
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { QuizAssignmentContext } from "@/context/quiz-assignment-context";
 import { AuthContext } from "@/context/auth-context";
 import {
-  Edit, Trash2, Plus, Clock, Users, Award,
-  FileText, AlertTriangle, Eye,
+  Edit,
+  Trash2,
+  Plus,
+  Clock,
+  Users,
+  Award,
+  FileText,
+  AlertTriangle,
+  Eye,
 } from "lucide-react";
 import { useContext, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom"; // Add this import
 
 function InstructorQuizzes() {
-  const navigate = useNavigate();
+  const navigate = useNavigate(); // Add this line
   const {
     instructorQuizList,
     fetchInstructorQuizzes,
@@ -19,17 +38,28 @@ function InstructorQuizzes() {
 
   const [deleteLoading, setDeleteLoading] = useState(null);
 
-  useEffect(() => { fetchInstructorQuizzes(); }, []);
+  useEffect(() => {
+    fetchInstructorQuizzes();
+  }, []);
 
-  const handleCreateQuiz = () => navigate("/instructor/quizzes/add");
+  // Add this function to handle navigation to create quiz
+  const handleCreateQuiz = () => {
+    navigate("/instructor/quizzes/add");
+  };
 
   const handleDeleteQuiz = async (quizId, quizTitle) => {
-    if (!confirm(`Are you sure you want to delete "${quizTitle}"? This cannot be undone.`)) return;
+    if (!confirm(`Are you sure you want to delete the quiz "${quizTitle}"? This action cannot be undone.`)) {
+      return;
+    }
+
     try {
       setDeleteLoading(quizId);
       const response = await deleteQuiz(quizId);
-      if (response.success) alert("Quiz deleted successfully!");
-      else alert("Failed to delete quiz. Please try again.");
+      if (response.success) {
+        alert("Quiz deleted successfully!");
+      } else {
+        alert("Failed to delete quiz. Please try again.");
+      }
     } catch (error) {
       console.error("Delete quiz error:", error);
       alert("Error deleting quiz. Please try again.");
@@ -41,287 +71,259 @@ function InstructorQuizzes() {
   const getQuizStats = () => {
     const totalQuizzes = instructorQuizList.length;
     const totalSubmissions = instructorQuizList.reduce(
-      (acc, q) => acc + (q.submissions?.length || 0), 0
+      (acc, quiz) => acc + (quiz.submissions?.length || 0), 
+      0
     );
-    const averageScore = totalQuizzes > 0
-      ? instructorQuizList.reduce((acc, q) => {
-          const avg = q.submissions?.length > 0
-            ? q.submissions.reduce((s, sub) => s + (sub.score || 0), 0) / q.submissions.length
+    const averageScore = instructorQuizList.length > 0 
+      ? instructorQuizList.reduce((acc, quiz) => {
+          const quizAvg = quiz.submissions?.length > 0 
+            ? quiz.submissions.reduce((sum, sub) => sum + (sub.score || 0), 0) / quiz.submissions.length
             : 0;
-          return acc + avg;
-        }, 0) / totalQuizzes
+          return acc + quizAvg;
+        }, 0) / instructorQuizList.length
       : 0;
-    return { totalQuizzes, totalSubmissions, averageScore: Math.round(averageScore) };
+
+    return {
+      totalQuizzes,
+      totalSubmissions,
+      averageScore: Math.round(averageScore)
+    };
   };
 
   const stats = getQuizStats();
 
-  const STAT_CARDS = [
-    { Icon: FileText, label: "Total Quizzes",      value: stats.totalQuizzes,      sub: "Active quiz assessments", color: "#1E293B" },
-    { Icon: Users,    label: "Total Submissions",   value: stats.totalSubmissions,  sub: "Student attempts",        color: "#16A34A" },
-    { Icon: Award,    label: "Average Score",       value: `${stats.averageScore}%`,sub: "Across all quizzes",      color: "#7C3AED" },
-  ];
-
-  const TIPS = [
-    { title: "Question Types",   body: "Use multiple choice for quick assessment, essays for detailed evaluation" },
-    { title: "Time Management",  body: "Set appropriate time limits based on question complexity" },
-    { title: "Randomization",    body: "Enable question randomization to prevent cheating" },
-    { title: "Feedback",         body: "Provide explanations for correct answers to enhance learning" },
-  ];
-
-  const TH_COLS = ["Quiz Title", "Course", "Questions", "Time Limit", "Total Marks", "Submissions", "Status", "Actions"];
-
   if (loading) {
     return (
-      <div style={$.loadWrap}>
-        <style>{CSS}</style>
-        <div style={$.spinner} className="iq-spin" />
-        <span style={{ color: "#64748B", fontSize: 14, fontFamily: "'DM Sans',sans-serif" }}>
-          Loading quizzes…
-        </span>
+      <div className="flex items-center justify-center p-8">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <span className="ml-3 text-gray-600">Loading quizzes...</span>
       </div>
     );
   }
 
   return (
-    <>
-      <style>{CSS}</style>
-      <div style={$.page}>
-
-        {/* ── PAGE HEADER ── */}
-        <div style={$.pageHeader}>
-          <div>
-            <h2 style={$.pageTitle}>Quiz Management</h2>
-            <p style={$.pageSub}>Create and manage quizzes for your courses</p>
-          </div>
-          <button style={$.createBtn} className="iq-create-btn" onClick={handleCreateQuiz}>
-            <Plus size={15} strokeWidth={2.5} />
-            Create Quiz
-          </button>
+    <div className="space-y-6">
+      {/* Header Section */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Quiz Management</h2>
+          <p className="text-gray-600">Create and manage quizzes for your courses</p>
         </div>
-
-        {/* ── STAT CARDS ── */}
-        <div style={$.statsGrid}>
-          {STAT_CARDS.map(({ Icon, label, value, sub, color }) => (
-            <div key={label} style={$.statCard} className="iq-card">
-              <div style={$.statRow}>
-                <span style={$.statLabel}>{label}</span>
-                <div style={{ ...$.statIconWrap, background: color + "12" }}>
-                  <Icon size={15} color={color} />
-                </div>
-              </div>
-              <div style={{ ...$.statValue, color }}>{value}</div>
-              <div style={$.statSub}>{sub}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* ── QUIZZES TABLE ── */}
-        <div style={$.card} className="iq-card">
-          <div style={$.cardHeader}>
-            <div style={$.cardTitleWrap}>
-              <FileText size={16} color="#1E293B" />
-              <span style={$.cardTitle}>Your Quizzes</span>
-            </div>
-          </div>
-          <div style={$.cardBody}>
-            {instructorQuizList?.length > 0 ? (
-              <div style={{ overflowX: "auto" }}>
-                <table style={$.table}>
-                  <thead>
-                    <tr>
-                      {TH_COLS.map((col, i) => (
-                        <th key={col} style={{
-                          ...$.th,
-                          textAlign: i >= 2 && i <= 6 ? "center" : i === 7 ? "right" : "left"
-                        }}>{col}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {instructorQuizList.map((quiz) => (
-                      <tr key={quiz._id} style={$.tr} className="iq-tr">
-                        <td style={$.td}>
-                          <div style={$.tdTitle}>{quiz.title}</div>
-                          <div style={$.tdSub}>{quiz.description}</div>
-                        </td>
-                        <td style={$.td}>
-                          <div style={{ ...$.tdTitle, fontSize: 13 }}>{quiz.courseTitle}</div>
-                          <div style={$.tdSub}>{quiz.courseCategory}</div>
-                        </td>
-                        <td style={{ ...$.td, textAlign: "center" }}>
-                          <span style={$.qBadge}>{quiz.questions?.length || 0}</span>
-                        </td>
-                        <td style={{ ...$.td, textAlign: "center" }}>
-                          <div style={$.timeWrap}>
-                            <Clock size={13} color="#94A3B8" />
-                            <span style={{ fontSize: 13, fontWeight: 600, color: "#1E293B" }}>
-                              {quiz.timeLimit}m
-                            </span>
-                          </div>
-                        </td>
-                        <td style={{ ...$.td, textAlign: "center", fontWeight: 700, color: "#1E293B" }}>
-                          {quiz.totalMarks}
-                        </td>
-                        <td style={{ ...$.td, textAlign: "center" }}>
-                          <span style={$.submBadge}>{quiz.submissions?.length || 0}</span>
-                        </td>
-                        <td style={{ ...$.td, textAlign: "center" }}>
-                          <span style={{
-                            ...$.statusBadge,
-                            background: quiz.isActive ? "rgba(34,197,94,0.09)" : "rgba(100,116,139,0.09)",
-                            color:      quiz.isActive ? "#16A34A" : "#64748B",
-                          }}>
-                            {quiz.isActive ? "Active" : "Draft"}
-                          </span>
-                        </td>
-                        <td style={{ ...$.td, textAlign: "right" }}>
-                          <div style={$.actionWrap}>
-                            <button style={$.actionBtn} className="iq-view-btn"
-                              onClick={() => {}} title="View Details">
-                              <Eye size={14} />
-                            </button>
-                            <button style={$.actionBtn} className="iq-edit-btn"
-                              onClick={() => {}} title="Edit Quiz">
-                              <Edit size={14} />
-                            </button>
-                            <button
-                              style={{ ...$.actionBtn, ...$.deleteBtnColor,
-                                opacity: deleteLoading === quiz._id ? 0.6 : 1 }}
-                              className="iq-delete-btn"
-                              onClick={() => handleDeleteQuiz(quiz._id, quiz.title)}
-                              disabled={deleteLoading === quiz._id}
-                              title="Delete Quiz"
-                            >
-                              {deleteLoading === quiz._id
-                                ? <div style={$.miniSpinner} className="iq-spin" />
-                                : <Trash2 size={14} />}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div style={$.emptyState}>
-                <div style={$.emptyIconWrap}><FileText size={32} color="#94A3B8" /></div>
-                <h3 style={$.emptyTitle}>No Quizzes Created</h3>
-                <p style={$.emptySub}>Get started by creating your first quiz for students</p>
-                <button style={$.createBtn} className="iq-create-btn" onClick={handleCreateQuiz}>
-                  <Plus size={15} strokeWidth={2.5} />
-                  Create Your First Quiz
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* ── TIPS CARD ── */}
-        <div style={{ ...$.card, background: "rgba(30,41,59,0.02)" }} className="iq-card">
-          <div style={$.cardHeader}>
-            <div style={$.cardTitleWrap}>
-              <AlertTriangle size={16} color="#B45309" />
-              <span style={$.cardTitle}>Quiz Management Tips</span>
-            </div>
-          </div>
-          <div style={{ ...$.cardBody, paddingTop: 4 }}>
-            <div style={$.tipsGrid}>
-              {TIPS.map(({ title, body }) => (
-                <div key={title} style={$.tipItem}>
-                  <div style={$.tipDot} />
-                  <div style={{ fontSize: 13, color: "#334155", lineHeight: 1.55 }}>
-                    <strong style={{ color: "#1E293B" }}>{title}:</strong> {body}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
+        <Button 
+          className="bg-blue-600 hover:bg-blue-700"
+          onClick={handleCreateQuiz} // Updated this line
+        >
+          <Plus className="w-4 h-4 mr-2" />
+          Create Quiz
+        </Button>
       </div>
-    </>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Quizzes</CardTitle>
+            <FileText className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-blue-600">{stats.totalQuizzes}</div>
+            <p className="text-xs text-muted-foreground">
+              Active quiz assessments
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Submissions</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-green-600">{stats.totalSubmissions}</div>
+            <p className="text-xs text-muted-foreground">
+              Student attempts
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Average Score</CardTitle>
+            <Award className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-purple-600">{stats.averageScore}%</div>
+            <p className="text-xs text-muted-foreground">
+              Across all quizzes
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Quizzes List */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <FileText className="w-5 h-5 mr-2" />
+            Your Quizzes
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {instructorQuizList && instructorQuizList.length > 0 ? (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Quiz Title</TableHead>
+                    <TableHead>Course</TableHead>
+                    <TableHead className="text-center">Questions</TableHead>
+                    <TableHead className="text-center">Time Limit</TableHead>
+                    <TableHead className="text-center">Total Marks</TableHead>
+                    <TableHead className="text-center">Submissions</TableHead>
+                    <TableHead className="text-center">Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {instructorQuizList.map((quiz) => (
+                    <TableRow key={quiz._id} className="hover:bg-gray-50">
+                      <TableCell>
+                        <div className="font-medium">{quiz.title}</div>
+                        <div className="text-sm text-gray-500 max-w-xs truncate">
+                          {quiz.description}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="text-sm font-medium">{quiz.courseTitle}</div>
+                        <div className="text-xs text-gray-500">{quiz.courseCategory}</div>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
+                          {quiz.questions?.length || 0}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <div className="flex items-center justify-center">
+                          <Clock className="w-4 h-4 mr-1 text-gray-400" />
+                          <span className="text-sm">{quiz.timeLimit}m</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-center font-medium">
+                        {quiz.totalMarks}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">
+                          {quiz.submissions?.length || 0}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs ${
+                          quiz.isActive 
+                            ? 'bg-green-100 text-green-800' 
+                            : 'bg-gray-100 text-gray-800'
+                        }`}>
+                          {quiz.isActive ? 'Active' : 'Draft'}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end space-x-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {/* Navigate to view quiz details/results */}}
+                            className="text-gray-600 hover:text-gray-800 hover:bg-gray-50"
+                            title="View Quiz Details"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {/* Navigate to edit quiz */}}
+                            className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                            title="Edit Quiz"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDeleteQuiz(quiz._id, quiz.title)}
+                            disabled={deleteLoading === quiz._id}
+                            className="text-red-600 hover:text-red-800 hover:bg-red-50"
+                            title="Delete Quiz"
+                          >
+                            {deleteLoading === quiz._id ? (
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-red-600"></div>
+                            ) : (
+                              <Trash2 className="w-4 h-4" />
+                            )}
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          ) : (
+            <div className="text-center py-12">
+              <div className="text-gray-400 mb-4">
+                <FileText className="w-16 h-16 mx-auto mb-2" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">No Quizzes Created</h3>
+              <p className="text-gray-600 mb-6">Get started by creating your first quiz for students</p>
+              <Button 
+                className="bg-blue-600 hover:bg-blue-700"
+                onClick={handleCreateQuiz} // Updated this line
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Create Your First Quiz
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Quick Tips */}
+      <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200">
+        <CardHeader>
+          <CardTitle className="flex items-center text-blue-900">
+            <AlertTriangle className="w-5 h-5 mr-2" />
+            Quiz Management Tips
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-blue-800">
+            <div className="flex items-start">
+              <div className="w-2 h-2 bg-blue-400 rounded-full mt-2 mr-3 flex-shrink-0"></div>
+              <div>
+                <strong>Question Types:</strong> Use multiple choice for quick assessment, essays for detailed evaluation
+              </div>
+            </div>
+            <div className="flex items-start">
+              <div className="w-2 h-2 bg-blue-400 rounded-full mt-2 mr-3 flex-shrink-0"></div>
+              <div>
+                <strong>Time Management:</strong> Set appropriate time limits based on question complexity
+              </div>
+            </div>
+            <div className="flex items-start">
+              <div className="w-2 h-2 bg-blue-400 rounded-full mt-2 mr-3 flex-shrink-0"></div>
+              <div>
+                <strong>Randomization:</strong> Enable question randomization to prevent cheating
+              </div>
+            </div>
+            <div className="flex items-start">
+              <div className="w-2 h-2 bg-blue-400 rounded-full mt-2 mr-3 flex-shrink-0"></div>
+              <div>
+                <strong>Feedback:</strong> Provide explanations for correct answers to enhance learning
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 
 export default InstructorQuizzes;
-
-// ── WARM SLATE THEME ─────────────────────────────────────────────────────────
-const RED           = "#EF4444";
-const SLATE_PRIMARY = "#1E293B";
-const SLATE_BORDER  = "#E2E8F0";
-const SLATE_BG      = "#F8FAFC";
-const TEXT_MUTED    = "#64748B";
-
-const $ = {
-  page: { display: "flex", flexDirection: "column", gap: 24, fontFamily: "'DM Sans','Segoe UI',sans-serif" },
-
-  loadWrap:    { display: "flex", alignItems: "center", justifyContent: "center", gap: 12, padding: 48, fontFamily: "'DM Sans',sans-serif" },
-  spinner:     { width: 36, height: 36, borderRadius: "50%", border: "3px solid #E2E8F0", borderTopColor: SLATE_PRIMARY },
-  miniSpinner: { width: 14, height: 14, borderRadius: "50%", border: "2px solid rgba(239,68,68,0.3)", borderTopColor: RED },
-
-  pageHeader: { display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 },
-  pageTitle:  { fontSize: 22, fontWeight: 800, color: SLATE_PRIMARY, margin: 0, letterSpacing: "-0.4px" },
-  pageSub:    { fontSize: 13, color: TEXT_MUTED, margin: "4px 0 0" },
-
-  createBtn: { display: "flex", alignItems: "center", gap: 7, padding: "9px 16px", background: SLATE_PRIMARY, color: "#fff", border: "none", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer", transition: "all .2s", fontFamily: "'DM Sans',sans-serif" },
-
-  statsGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16 },
-  statCard:  { background: "#fff", border: `1.5px solid ${SLATE_BORDER}`, borderRadius: 14, padding: "18px 20px" },
-  statRow:   { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-  statLabel: { fontSize: 11, fontWeight: 700, color: TEXT_MUTED, textTransform: "uppercase", letterSpacing: ".6px" },
-  statIconWrap: { width: 32, height: 32, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center" },
-  statValue: { fontSize: 30, fontWeight: 800, lineHeight: 1, marginBottom: 4 },
-  statSub:   { fontSize: 12, color: TEXT_MUTED },
-
-  card:       { background: "#fff", border: `1.5px solid ${SLATE_BORDER}`, borderRadius: 14, overflow: "hidden" },
-  cardHeader: { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px", borderBottom: `1px solid ${SLATE_BORDER}` },
-  cardTitleWrap: { display: "flex", alignItems: "center", gap: 8 },
-  cardTitle:  { fontSize: 14, fontWeight: 700, color: SLATE_PRIMARY },
-  cardBody:   { padding: 20 },
-
-  table: { width: "100%", borderCollapse: "collapse", fontSize: 13 },
-  th:    { padding: "10px 12px", fontSize: 11, fontWeight: 700, color: TEXT_MUTED, textTransform: "uppercase", letterSpacing: ".6px", borderBottom: `1.5px solid ${SLATE_BORDER}`, whiteSpace: "nowrap" },
-  tr:    { borderBottom: `1px solid ${SLATE_BORDER}`, transition: "background .15s" },
-  td:    { padding: "12px 12px", verticalAlign: "middle" },
-  tdTitle: { fontWeight: 600, fontSize: 13, color: SLATE_PRIMARY, marginBottom: 2 },
-  tdSub:   { fontSize: 11, color: TEXT_MUTED, maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-
-  qBadge:     { display: "inline-flex", padding: "3px 10px", borderRadius: 99, fontSize: 11, fontWeight: 700, background: "rgba(30,41,59,0.07)", color: SLATE_PRIMARY },
-  submBadge:  { display: "inline-flex", padding: "3px 10px", borderRadius: 99, fontSize: 11, fontWeight: 700, background: "rgba(34,197,94,0.09)", color: "#16A34A" },
-  statusBadge:{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: 99, fontSize: 11, fontWeight: 700 },
-  timeWrap:   { display: "flex", alignItems: "center", justifyContent: "center", gap: 5 },
-
-  actionWrap:     { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6 },
-  actionBtn:      { width: 30, height: 30, borderRadius: 8, background: "transparent", border: `1.5px solid ${SLATE_BORDER}`, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: SLATE_PRIMARY, transition: "all .15s" },
-  deleteBtnColor: { color: RED },
-
-  emptyState:    { display: "flex", flexDirection: "column", alignItems: "center", padding: "48px 24px", textAlign: "center" },
-  emptyIconWrap: { width: 64, height: 64, borderRadius: 16, background: SLATE_BG, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 16 },
-  emptyTitle:    { fontSize: 16, fontWeight: 700, color: SLATE_PRIMARY, margin: "0 0 8px" },
-  emptySub:      { fontSize: 13, color: TEXT_MUTED, marginBottom: 20 },
-
-  tipsGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 },
-  tipItem:  { display: "flex", alignItems: "flex-start", gap: 10 },
-  tipDot:   { width: 7, height: 7, borderRadius: "50%", background: "#94A3B8", flexShrink: 0, marginTop: 5 },
-};
-
-const CSS = `
-  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
-
-  @keyframes iq-spin { to { transform: rotate(360deg); } }
-  .iq-spin { animation: iq-spin 0.7s linear infinite; }
-
-  .iq-card:hover { box-shadow: 0 4px 24px rgba(30,41,59,0.07); }
-  .iq-tr:hover   { background: #F8FAFC !important; }
-
-  .iq-create-btn:hover {
-    background: #334155 !important;
-    transform: translateY(-1px);
-    box-shadow: 0 6px 20px rgba(30,41,59,0.18) !important;
-  }
-  .iq-view-btn:hover   { background: rgba(30,41,59,0.05) !important; border-color: #94A3B8 !important; }
-  .iq-edit-btn:hover   { background: rgba(30,41,59,0.06) !important; border-color: #1E293B !important; }
-  .iq-delete-btn:hover { background: rgba(239,68,68,0.06) !important; border-color: #EF4444 !important; }
-`;
