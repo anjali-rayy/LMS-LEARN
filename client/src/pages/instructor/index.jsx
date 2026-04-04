@@ -1,147 +1,68 @@
+// Updated Instructor Dashboard - Replace your existing instructor dashboard with this
+
 import InstructorCourses from "@/components/instructor-view/courses";
 import InstructorDashboard from "@/components/instructor-view/dashboard";
 import InstructorQuizzes from "@/components/instructor-view/quizzes";
 import InstructorAssignments from "@/components/instructor-view/assignments";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { AuthContext } from "@/context/auth-context";
 import { InstructorContext } from "@/context/instructor-context";
 import { QuizAssignmentContext } from "@/context/quiz-assignment-context";
 import { fetchInstructorCourseListService } from "@/services";
-import { BarChart2, BookOpen, LogOut, FileText, ClipboardList, Users, TrendingUp } from "lucide-react";
+import { 
+  BarChart, 
+  Book, 
+  LogOut, 
+  User, 
+  FileText, 
+  ClipboardList 
+} from "lucide-react";
 import { useContext, useEffect, useState } from "react";
 
-// ── THEME (matches your header) ───────────────────────────────────────────────
-const T = {
-  primary:   "#1E293B",
-  secondary: "#334155",
-  accent:    "#EF4444",
-  accentHover: "#DC2626",
-  muted:     "#64748B",
-  subtle:    "#94A3B8",
-  bg:        "#F8FAFC",
-  card:      "#FFFFFF",
-  border:    "#E2E8F0",
-  borderHover: "#CBD5E1",
-};
-
-const CSS = `
-  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800&display=swap');
-
-  .idp-root * { box-sizing: border-box; }
-  .idp-root { font-family: 'DM Sans', 'Segoe UI', sans-serif; }
-
-  /* Sidebar nav button */
-  .idp-nav-btn {
-    display: flex; align-items: center; gap: 10px;
-    width: 100%; padding: 10px 14px;
-    background: transparent; border: none; border-radius: 10px;
-    cursor: pointer; font-size: 14px; font-weight: 500;
-    color: ${T.muted}; text-align: left;
-    font-family: 'DM Sans', sans-serif;
-    transition: all .18s ease;
-    position: relative;
-  }
-  .idp-nav-btn:hover { background: rgba(30,41,59,0.05); color: ${T.primary}; }
-  .idp-nav-btn.active {
-    background: rgba(30,41,59,0.07); color: ${T.primary}; font-weight: 700;
-  }
-  .idp-nav-btn.active::before {
-    content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
-    width: 3px; height: 60%; background: ${T.accent}; border-radius: 0 3px 3px 0;
-  }
-  .idp-nav-btn.logout:hover { background: rgba(239,68,68,0.06); color: ${T.accent}; }
-
-  /* Stat card */
-  .idp-stat {
-    background: ${T.card}; border: 1px solid ${T.border};
-    border-radius: 12px; padding: 14px;
-    display: flex; flex-direction: column; align-items: center;
-    gap: 2px; transition: all .2s;
-  }
-  .idp-stat:hover { border-color: ${T.borderHover}; box-shadow: 0 4px 16px rgba(30,41,59,0.07); }
-
-  /* Mobile nav tab */
-  .idp-mob-btn {
-    display: flex; align-items: center; gap: 6px;
-    padding: 8px 14px; border-radius: 8px;
-    border: 1.5px solid ${T.border}; background: transparent;
-    font-size: 13px; font-weight: 500; color: ${T.muted};
-    cursor: pointer; font-family: 'DM Sans', sans-serif;
-    transition: all .18s;
-  }
-  .idp-mob-btn:hover { border-color: ${T.primary}; color: ${T.primary}; }
-  .idp-mob-btn.active { background: ${T.primary}; color: #fff; border-color: ${T.primary}; }
-  .idp-mob-btn.logout { color: ${T.accent}; border-color: rgba(239,68,68,0.3); }
-  .idp-mob-btn.logout:hover { background: rgba(239,68,68,0.06); }
-
-  /* Badge */
-  .idp-badge {
-    margin-left: auto; font-size: 11px; font-weight: 700;
-    padding: 2px 8px; border-radius: 99px;
-    background: rgba(30,41,59,0.07); color: ${T.muted};
-  }
-
-  /* Welcome card */
-  .idp-welcome {
-    background: ${T.primary}; border-radius: 16px;
-    padding: 28px 32px; margin-bottom: 28px;
-    display: flex; align-items: center; justify-content: space-between;
-    position: relative; overflow: hidden;
-  }
-  .idp-welcome::before {
-    content: ''; position: absolute; right: -40px; top: -40px;
-    width: 200px; height: 200px; border-radius: 50%;
-    background: rgba(255,255,255,0.04);
-  }
-  .idp-welcome::after {
-    content: ''; position: absolute; right: 60px; bottom: -60px;
-    width: 160px; height: 160px; border-radius: 50%;
-    background: rgba(239,68,68,0.12);
-  }
-
-  /* Loading spinner */
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .idp-spinner {
-    width: 36px; height: 36px; border-radius: 50%;
-    border: 3px solid ${T.border};
-    border-top-color: ${T.primary};
-    animation: spin .7s linear infinite;
-    margin: 0 auto 16px;
-  }
-
-  @media (max-width: 768px) {
-    .idp-sidebar { display: none !important; }
-    .idp-mob-nav { display: block !important; }
-    .idp-welcome { padding: 20px; }
-  }
-`;
-
-function getInitials(name = "") {
-  if (name.includes("@")) return name.charAt(0).toUpperCase();
-  return name.split(" ").map(n => n.charAt(0)).join("").toUpperCase().slice(0, 2);
-}
-
-export default function InstructorDashboardpage() {
+function InstructorDashboardpage() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [loading, setLoading] = useState(true);
 
   const { resetCredentials, auth } = useContext(AuthContext);
   const { instructorCoursesList, setInstructorCoursesList } = useContext(InstructorContext);
-  const { fetchInstructorQuizzes, fetchInstructorAssignments, instructorQuizList, instructorAssignmentList } =
-    useContext(QuizAssignmentContext);
+  const { 
+    fetchInstructorQuizzes, 
+    fetchInstructorAssignments,
+    instructorQuizList,
+    instructorAssignmentList 
+  } = useContext(QuizAssignmentContext);
 
+  // Get instructor name from auth context
   const instructorName = auth?.user?.userName || auth?.user?.userEmail || "Instructor";
   const instructorEmail = auth?.user?.userEmail || "";
-  const firstName = instructorName.includes("@")
-    ? instructorName.split("@")[0]
-    : instructorName.split(" ")[0];
+  
+  // Get first name for welcome message
+  const firstName = instructorName.includes('@') 
+    ? instructorName.split('@')[0] 
+    : instructorName.split(' ')[0];
 
+  // Get initials for avatar
+  const getInitials = (name) => {
+    if (name.includes('@')) {
+      return name.charAt(0).toUpperCase();
+    }
+    return name.split(' ').map(n => n.charAt(0)).join('').toUpperCase().slice(0, 2);
+  };
+
+  // Fetch all data from API
   async function fetchAllData() {
     try {
-      const res = await fetchInstructorCourseListService();
-      if (res?.success) setInstructorCoursesList(res?.data || []);
+      // Fetch courses
+      const coursesResponse = await fetchInstructorCourseListService();
+      if (coursesResponse?.success) {
+        setInstructorCoursesList(coursesResponse?.data || []);
+      }
+
+      // Fetch quizzes and assignments
       await fetchInstructorQuizzes();
       await fetchInstructorAssignments();
+      
     } catch (err) {
       console.error("Failed to fetch data:", err);
       setInstructorCoursesList([]);
@@ -150,167 +71,241 @@ export default function InstructorDashboardpage() {
     }
   }
 
-  useEffect(() => { fetchAllData(); }, []);
+  useEffect(() => {
+    fetchAllData();
+  }, []);
+
+  const menuItems = [
+    {
+      icon: BarChart,
+      label: "Dashboard",
+      value: "dashboard",
+      component: (
+        <InstructorDashboard
+          listOfCourses={instructorCoursesList.length ? instructorCoursesList : []}
+        />
+      ),
+    },
+    {
+      icon: Book,
+      label: "Courses",
+      value: "courses",
+      component: (
+        <InstructorCourses
+          listOfCourses={instructorCoursesList.length ? instructorCoursesList : []}
+        />
+      ),
+    },
+    {
+      icon: FileText,
+      label: "Quizzes",
+      value: "quizzes",
+      component: <InstructorQuizzes />,
+    },
+    {
+      icon: ClipboardList,
+      label: "Assignments",
+      value: "assignments",
+      component: <InstructorAssignments />,
+    },
+    {
+      icon: LogOut,
+      label: "Logout",
+      value: "logout",
+      component: null,
+    },
+  ];
 
   function handleLogout() {
     resetCredentials();
     sessionStorage.clear();
   }
 
-  const totalStudents = instructorCoursesList.reduce((a, c) => a + (c.students?.length || 0), 0);
+  // Get dashboard stats
+  const getDashboardStats = () => {
+    const totalCourses = instructorCoursesList.length;
+    const totalQuizzes = instructorQuizList.length;
+    const totalAssignments = instructorAssignmentList.length;
+    const totalStudents = instructorCoursesList.reduce(
+      (acc, course) => acc + (course.students?.length || 0), 
+      0
+    );
 
-  const stats = [
-    { label: "Courses",     value: instructorCoursesList.length, icon: BookOpen,     color: T.primary },
-    { label: "Students",    value: totalStudents,                 icon: Users,        color: "#10B981" },
-    { label: "Quizzes",     value: instructorQuizList.length,     icon: FileText,     color: "#8B5CF6" },
-    { label: "Assignments", value: instructorAssignmentList.length,icon: ClipboardList,color: "#F59E0B" },
-  ];
+    return {
+      totalCourses,
+      totalQuizzes,
+      totalAssignments,
+      totalStudents
+    };
+  };
 
-  const menuItems = [
-    { icon: BarChart2,     label: "Dashboard",   value: "dashboard",   component: <InstructorDashboard listOfCourses={instructorCoursesList} /> },
-    { icon: BookOpen,      label: "Courses",     value: "courses",     component: <InstructorCourses listOfCourses={instructorCoursesList} />, badge: instructorCoursesList.length },
-    { icon: FileText,      label: "Quizzes",     value: "quizzes",     component: <InstructorQuizzes />, badge: instructorQuizList.length },
-    { icon: ClipboardList, label: "Assignments", value: "assignments", component: <InstructorAssignments />, badge: instructorAssignmentList.length },
-  ];
+  const stats = getDashboardStats();
 
   return (
-    <div className="idp-root" style={{ display: "flex", minHeight: "100vh", background: T.bg }}>
-      <style>{CSS}</style>
-
-      {/* ── SIDEBAR ── */}
-      <aside
-        className="idp-sidebar"
-        style={{
-          width: 248, flexShrink: 0,
-          background: T.card,
-          borderRight: `1px solid ${T.border}`,
-          display: "flex", flexDirection: "column",
-          position: "sticky", top: 0, height: "100vh",
-          overflowY: "auto",
-        }}
-      >
-        {/* Logo strip */}
-        <div style={{ padding: "24px 20px 16px", borderBottom: `1px solid ${T.border}` }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ width: 34, height: 34, borderRadius: 9, background: T.primary, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 17 }}>L</div>
-            <span style={{ fontWeight: 800, fontSize: 18, color: T.primary, letterSpacing: "-0.4px" }}>LearnFlow</span>
-          </div>
-          <div style={{ marginTop: 6, fontSize: 11, fontWeight: 700, color: T.muted, textTransform: "uppercase", letterSpacing: "0.6px" }}>Instructor Portal</div>
-        </div>
-
-        {/* Profile */}
-        <div style={{ padding: "16px 20px", borderBottom: `1px solid ${T.border}` }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ width: 38, height: 38, borderRadius: 10, background: T.primary, color: "#fff", fontSize: 14, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-              {getInitials(instructorName)}
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: T.primary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{instructorName}</div>
-              <div style={{ fontSize: 11, color: T.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{instructorEmail}</div>
-            </div>
-          </div>
-          <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 6 }}>
-            <div style={{ width: 7, height: 7, borderRadius: "50%", background: "#10B981" }} />
-            <span style={{ fontSize: 11, color: "#10B981", fontWeight: 600 }}>Online</span>
-          </div>
-        </div>
-
-        {/* Quick Stats */}
-        <div style={{ padding: "14px 20px", borderBottom: `1px solid ${T.border}` }}>
-          <div style={{ fontSize: 10, fontWeight: 700, color: T.subtle, textTransform: "uppercase", letterSpacing: "0.7px", marginBottom: 10 }}>Overview</div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-            {stats.map(s => (
-              <div key={s.label} className="idp-stat">
-                <div style={{ fontSize: 18, fontWeight: 800, color: s.color }}>{s.value}</div>
-                <div style={{ fontSize: 11, color: T.muted, fontWeight: 500 }}>{s.label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Nav */}
-        <nav style={{ padding: "12px 12px", flex: 1 }}>
-          {menuItems.map(item => (
-            <button
-              key={item.value}
-              className={`idp-nav-btn${activeTab === item.value ? " active" : ""}`}
-              onClick={() => setActiveTab(item.value)}
-              style={{ marginBottom: 2 }}
-            >
-              <item.icon size={16} />
-              {item.label}
-              {item.badge > 0 && <span className="idp-badge">{item.badge}</span>}
-            </button>
-          ))}
-        </nav>
-
-        {/* Logout */}
-        <div style={{ padding: "12px 12px", borderTop: `1px solid ${T.border}` }}>
-          <button className="idp-nav-btn logout" onClick={handleLogout}>
-            <LogOut size={16} />
-            Sign Out
-          </button>
-        </div>
-      </aside>
-
-      {/* ── MAIN ── */}
-      <main style={{ flex: 1, padding: "32px 28px", overflowY: "auto", minWidth: 0 }}>
-        <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-
-          {/* Welcome banner */}
-          <div className="idp-welcome">
-            <div style={{ position: "relative", zIndex: 1 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: "rgba(255,255,255,0.55)", marginBottom: 6, letterSpacing: "0.3px" }}>
-                Good to see you back 👋
-              </div>
-              <h1 style={{ fontSize: 26, fontWeight: 800, color: "#fff", margin: 0, letterSpacing: "-0.5px" }}>
-                {firstName}
-              </h1>
-              <p style={{ fontSize: 14, color: "rgba(255,255,255,0.5)", marginTop: 6 }}>
-                Manage your courses, quizzes and assignments.
-              </p>
-            </div>
-            <div style={{ position: "relative", zIndex: 1, textAlign: "right", flexShrink: 0 }}>
-              <div style={{ width: 52, height: 52, borderRadius: 14, background: "rgba(255,255,255,0.1)", border: "1.5px solid rgba(255,255,255,0.15)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, fontWeight: 800, color: "#fff", marginLeft: "auto" }}>
+    <div className="flex h-full min-h-screen bg-gray-100">
+      <aside className="w-64 bg-white shadow-md hidden md:block">
+        <div className="p-4">
+          <h2 className="text-2xl font-bold mb-4">Instructor Portal</h2>
+          
+          {/* Instructor Profile Section */}
+          <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-100">
+            <div className="flex items-center mb-3">
+              <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white font-bold text-lg mr-3">
                 {getInitials(instructorName)}
               </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-gray-900 truncate">
+                  {instructorName}
+                </p>
+                <p className="text-xs text-gray-500 truncate">
+                  {instructorEmail}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center text-xs text-blue-600">
+              <User className="w-3 h-3 mr-1" />
+              <span className="font-medium">Instructor</span>
             </div>
           </div>
 
-          {/* Mobile nav */}
-          <div className="idp-mob-nav" style={{ display: "none", marginBottom: 24 }}>
-            <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 14, padding: 16 }}>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {menuItems.map(item => (
-                  <button
-                    key={item.value}
-                    className={`idp-mob-btn${activeTab === item.value ? " active" : ""}`}
-                    onClick={() => setActiveTab(item.value)}
-                  >
-                    <item.icon size={13} />
-                    {item.label}
-                    {item.badge > 0 && <span style={{ fontSize: 11, marginLeft: 2, opacity: 0.7 }}>({item.badge})</span>}
-                  </button>
-                ))}
-                <button className="idp-mob-btn logout" onClick={handleLogout}>
-                  <LogOut size={13} />
-                  Sign Out
-                </button>
+          {/* Quick Stats */}
+          <div className="mb-6 p-3 bg-gray-50 rounded-lg">
+            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+              Quick Stats
+            </h3>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="text-center p-2 bg-white rounded">
+                <div className="font-bold text-blue-600">{stats.totalCourses}</div>
+                <div className="text-gray-500">Courses</div>
+              </div>
+              <div className="text-center p-2 bg-white rounded">
+                <div className="font-bold text-green-600">{stats.totalStudents}</div>
+                <div className="text-gray-500">Students</div>
+              </div>
+              <div className="text-center p-2 bg-white rounded">
+                <div className="font-bold text-purple-600">{stats.totalQuizzes}</div>
+                <div className="text-gray-500">Quizzes</div>
+              </div>
+              <div className="text-center p-2 bg-white rounded">
+                <div className="font-bold text-orange-600">{stats.totalAssignments}</div>
+                <div className="text-gray-500">Tasks</div>
               </div>
             </div>
           </div>
 
-          {/* Content */}
+          <nav>
+            {menuItems.map((menuItem) => (
+              <Button
+                className="w-full justify-start mb-2"
+                key={menuItem.value}
+                variant={activeTab === menuItem.value ? "secondary" : "ghost"}
+                onClick={
+                  menuItem.value === "logout"
+                    ? handleLogout
+                    : () => setActiveTab(menuItem.value)
+                }
+              >
+                <menuItem.icon className="mr-2 h-4 w-4" />
+                {menuItem.label}
+                {/* Show count badges */}
+                {menuItem.value === "quizzes" && instructorQuizList.length > 0 && (
+                  <span className="ml-auto bg-purple-100 text-purple-800 text-xs px-2 py-1 rounded-full">
+                    {instructorQuizList.length}
+                  </span>
+                )}
+                {menuItem.value === "assignments" && instructorAssignmentList.length > 0 && (
+                  <span className="ml-auto bg-orange-100 text-orange-800 text-xs px-2 py-1 rounded-full">
+                    {instructorAssignmentList.length}
+                  </span>
+                )}
+              </Button>
+            ))}
+          </nav>
+        </div>
+      </aside>
+      
+      <main className="flex-1 p-8 overflow-y-auto">
+        <div className="max-w-7xl mx-auto">
+          {/* Welcome Header */}
+          <div className="mb-8 bg-white rounded-lg shadow-sm p-6 border border-gray-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                  Welcome back, {firstName}! 👋
+                </h1>
+                <p className="text-gray-600">
+                  Manage your courses, quizzes, and assignments from your dashboard.
+                </p>
+              </div>
+              <div className="hidden md:block">
+                <div className="text-right">
+                  <p className="text-sm text-gray-500">Logged in as</p>
+                  <p className="font-semibold text-gray-900">{instructorName}</p>
+                  <div className="flex items-center justify-end mt-1">
+                    <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
+                    <span className="text-xs text-green-600 font-medium">Online</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Navigation */}
+          <div className="md:hidden mb-6 bg-white rounded-lg shadow-sm p-4 border border-gray-200">
+            <div className="flex items-center mb-4">
+              <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white font-bold mr-3">
+                {getInitials(instructorName)}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-gray-900 truncate">
+                  {instructorName}
+                </p>
+                <p className="text-sm text-gray-500 truncate">
+                  {instructorEmail}
+                </p>
+              </div>
+              <div className="flex items-center">
+                <div className="w-2 h-2 bg-green-500 rounded-full mr-1"></div>
+                <span className="text-xs text-green-600 font-medium">Online</span>
+              </div>
+            </div>
+
+            {/* Mobile Navigation Buttons */}
+            <div className="flex flex-wrap gap-2">
+              {menuItems.slice(0, -1).map((menuItem) => (
+                <Button
+                  key={menuItem.value}
+                  variant={activeTab === menuItem.value ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setActiveTab(menuItem.value)}
+                  className="text-xs"
+                >
+                  <menuItem.icon className="mr-1 h-3 w-3" />
+                  {menuItem.label}
+                </Button>
+              ))}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleLogout}
+                className="text-xs text-red-600 hover:text-red-800"
+              >
+                <LogOut className="mr-1 h-3 w-3" />
+                Logout
+              </Button>
+            </div>
+          </div>
+
           {loading ? (
-            <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: "48px 24px", textAlign: "center" }}>
-              <div className="idp-spinner" />
-              <p style={{ color: T.muted, fontSize: 14, fontWeight: 500 }}>Loading your dashboard…</p>
+            <div className="bg-white rounded-lg shadow-sm p-8 text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+              <p className="text-gray-600">Loading your dashboard...</p>
             </div>
           ) : (
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              {menuItems.map(item => (
-                <TabsContent key={item.value} value={item.value}>
-                  {item.component}
+              {menuItems.map((menuItem) => (
+                <TabsContent key={menuItem.value} value={menuItem.value}>
+                  {menuItem.component}
                 </TabsContent>
               ))}
             </Tabs>
@@ -320,3 +315,5 @@ export default function InstructorDashboardpage() {
     </div>
   );
 }
+
+export default InstructorDashboardpage;
